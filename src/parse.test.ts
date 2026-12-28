@@ -3,6 +3,37 @@ import { describe, expect, test } from "vitest";
 import { messageListFromString, type SseMessage } from "./parse";
 
 describe("messagesFromString()", () => {
+    test.each(["\n", "\r\n", "\r"])(
+        "joins data lines separated by %j",
+        (delimiter) => {
+            const input = [
+                "data: {",
+                'data:   "a": 1',
+                ": comment",
+                "data: }",
+                "",
+                "data:",
+                "data: second",
+                "data",
+                "",
+                "",
+            ].join(delimiter);
+            const { messages } = messageListFromString(input);
+            expect(messages.map((message) => message.data)).toEqual([
+                '{\n  "a": 1\n}',
+                "\nsecond\n",
+            ]);
+        },
+    );
+    test("removes only one optional space after the data colon", () => {
+        const { messages } = messageListFromString(
+            "data:   indented  \n\ndata:\ttab\n\n",
+        );
+        expect(messages.map((message) => message.data)).toEqual([
+            "  indented  ",
+            "\ttab",
+        ]);
+    });
     describe("complete messages", () => {
         const lines = [
             "id:",

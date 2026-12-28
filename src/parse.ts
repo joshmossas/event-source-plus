@@ -21,7 +21,9 @@ export function messageListFromString(input: string): {
     let isEndOfMessage = false;
     function handleParseLine(pIndex: number) {
         const result = parseLine(line);
-        data = result.data ?? data;
+        if (result.data !== undefined) {
+            data = data === undefined ? result.data : data + "\n" + result.data;
+        }
         id = result.id ?? id;
         event = result.event ?? event;
         retry = result.retry ?? retry;
@@ -74,8 +76,11 @@ export function messageListFromString(input: string): {
 }
 
 export function parseLine(input: string): Partial<SseMessage> {
+    if (input === "data") {
+        return { data: "" };
+    }
     if (input.startsWith("data:")) {
-        return { data: input.substring(5).trim() };
+        return { data: input.substring(input[5] === " " ? 6 : 5) };
     }
     if (input.startsWith("id:")) {
         return { id: input.substring(3).trim() };
